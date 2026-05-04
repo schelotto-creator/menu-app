@@ -44,6 +44,36 @@ enum MealType: Int, Codable, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - Dish Category
+
+enum DishCategory: String, Codable, CaseIterable, Identifiable {
+    case carne = "Carne"
+    case pescado = "Pescado"
+    case pasta = "Pasta"
+    case legumbres = "Legumbres"
+    case sopa = "Sopa / Crema"
+    case ensalada = "Ensalada"
+    case desayuno = "Desayuno"
+    case postre = "Postre"
+    case otro = "Otro"
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .carne:      return "flame"
+        case .pescado:    return "fish"
+        case .pasta:      return "fork.knife"
+        case .legumbres:  return "leaf"
+        case .sopa:       return "cup.and.saucer"
+        case .ensalada:   return "carrot"
+        case .desayuno:   return "sunrise"
+        case .postre:     return "birthday.cake"
+        case .otro:       return "ellipsis.circle"
+        }
+    }
+}
+
 // MARK: - Ingredient Category
 
 enum IngredientCategory: String, Codable, CaseIterable, Identifiable {

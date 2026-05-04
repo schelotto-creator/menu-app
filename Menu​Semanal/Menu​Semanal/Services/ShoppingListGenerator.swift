@@ -1,7 +1,7 @@
 import Foundation
 
 struct ShoppingItem: Identifiable {
-    let id = UUID()
+    var id: String { "\(name.lowercased())_\(unit.lowercased())" }
     let name: String
     let totalQuantity: Double
     let unit: String
@@ -9,7 +9,7 @@ struct ShoppingItem: Identifiable {
 }
 
 struct ShoppingSection: Identifiable {
-    let id = UUID()
+    var id: String { category.rawValue }
     let category: IngredientCategory
     let items: [ShoppingItem]
 }
@@ -73,5 +73,40 @@ struct ShoppingListGenerator {
         }
 
         return sections
+    }
+
+    static func createSavedList(from plan: WeekPlan) -> SavedShoppingList {
+        let sections = generate(from: plan)
+        let savedList = SavedShoppingList(planName: plan.name)
+        var order = 0
+        for section in sections {
+            for item in section.items {
+                let saved = SavedShoppingItem(
+                    name: item.name,
+                    totalQuantity: item.totalQuantity,
+                    unit: item.unit,
+                    category: item.category,
+                    order: order
+                )
+                savedList.items.append(saved)
+                order += 1
+            }
+        }
+        return savedList
+    }
+
+    static func formatAsText(sections: [ShoppingSection]) -> String {
+        var lines: [String] = ["Lista de compra", ""]
+        for section in sections {
+            lines.append("▸ \(section.category.rawValue)")
+            for item in section.items {
+                let qty = item.totalQuantity == item.totalQuantity.rounded()
+                    ? "\(Int(item.totalQuantity))"
+                    : String(format: "%.1f", item.totalQuantity)
+                lines.append("  ☐ \(item.name) — \(qty) \(item.unit)")
+            }
+            lines.append("")
+        }
+        return lines.joined(separator: "\n")
     }
 }

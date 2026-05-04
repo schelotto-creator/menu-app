@@ -4,14 +4,22 @@ import SwiftData
 struct DishFormView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    var onCreated: ((Dish) -> Void)?
     @State private var name = ""
+    @State private var notes = ""
+    @State private var category: DishCategory = .otro
+    @State private var ingredientNames: [String] = [""]
+
+    private var canSave: Bool {
+        !name.trimmingCharacters(in: .whitespaces).isEmpty
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Nombre del plato") {
-                    TextField("Ej: Tortilla de patatas", text: $name)
-                }
+                nameSection
+                notesSection
+                ingredientsSection
             }
             .navigationTitle("Nuevo plato")
             #if os(iOS)
@@ -22,14 +30,92 @@ struct DishFormView: View {
                     Button("Cancelar") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") {
-                        let dish = Dish(name: name)
-                        modelContext.insert(dish)
-                        dismiss()
-                    }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Crear", action: createDish)
+                        .fontWeight(.semibold)
+                        .disabled(!canSave)
                 }
             }
         }
+    }
+
+    private var nameSection: some View {
+        Section {
+            TextField("Ej: Tortilla de patatas", text: $name)
+                .font(.body.weight(.medium))
+
+            Picker("Categoría", selection: $category) {
+                ForEach(DishCategory.allCases) { cat in
+                    Label(cat.rawValue, systemImage: cat.icon).tag(cat)
+                }
+            }
+        } header: {
+            Text("Nombre del plato")
+        } footer: {
+            Text("Dale un nombre descriptivo a tu plato.")
+        }
+    }
+
+    private var notesSection: some View {
+        Section {
+            TextField("Opcional: tiempo, consejos...", text: $notes, axis: .vertical)
+                .lineLimit(2...4)
+        } header: {
+            Text("Notas")
+        }
+    }
+
+    private var ingredientsSection: some View {
+        Section {
+            ForEach(ingredientNames.indices, id: \.self) { index in
+                HStack {
+                    Image(systemName: "leaf")
+                        .foregroundStyle(.green)
+                        .font(.caption)
+                    TextField("Nombre del ingrediente", text: $ingredientNames[index])
+                    if ingredientNames.count > 1 {
+                        Button {
+                            withAnimation {
+                                _ = ingredientNames.remove(at: index)
+                            }
+                        } label: {
+                            Image(systemName: "minus.circle.fill")
+                                .foregroundStyle(.red)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            Button {
+                withAnimation {
+                    ingredientNames.append("")
+                }
+            } label: {
+                HStack {
+                    Image(systemName: "plus.circle.fill")
+                        .foregroundStyle(.green)
+                    Text("Otro ingrediente")
+                }
+            }
+        } header: {
+            Text("Ingredientes rápidos")
+        } footer: {
+            Text("Añade los nombres. Podrás ajustar cantidades y categorías después.")
+        }
+    }
+
+    private func createDish() {
+        let dish = Dish(name: name, notes: notes, category: category)
+        for ingredientName in ingredientNames {
+            let trimmed = ingredientName.trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty {
+                let ingredient = Ingredient(name: trimmed, quantity: 1, unit: "unidades", category: .otros)
+                dish.ingredients.append(ingredient)
+            }
+        }
+        modelContext.insert(dish)
+        try? modelContext.save()
+        onCreated?(dish)
+        dismiss()
     }
 }

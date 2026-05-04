@@ -1,14 +1,20 @@
 import SwiftUI
 import SwiftData
 
+struct SlotSelection: Identifiable {
+    let id = UUID()
+    let slot: MenuSlot
+    let dayName: String
+    let mealName: String
+}
+
 struct TemplateDetailView: View {
     @Bindable var template: MenuTemplate
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var showingDeleteConfirmation = false
-    @State private var selectedDay: DayOfWeek?
-    @State private var selectedMeal: MealType?
-    @State private var showingSlotPicker = false
+    @State private var selectedSlot: SlotSelection?
+    @State private var didDuplicate = false
 
     var body: some View {
         ScrollView {
@@ -17,9 +23,9 @@ struct TemplateDetailView: View {
                     slotFor(day: day, meal: meal)?.dish?.name
                 },
                 onSlotTapped: { day, meal in
-                    selectedDay = day
-                    selectedMeal = meal
-                    showingSlotPicker = true
+                    if let slot = slotFor(day: day, meal: meal) {
+                        selectedSlot = SlotSelection(slot: slot, dayName: day.displayName, mealName: meal.displayName)
+                    }
                 }
             )
             .padding()
@@ -29,6 +35,13 @@ struct TemplateDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
+            ToolbarItem(placement: .secondaryAction) {
+                Button {
+                    duplicateTemplate()
+                } label: {
+                    Label("Duplicar", systemImage: "doc.on.doc")
+                }
+            }
             ToolbarItem(placement: .destructiveAction) {
                 Button(role: .destructive) {
                     showingDeleteConfirmation = true
@@ -46,15 +59,31 @@ struct TemplateDetailView: View {
         } message: {
             Text("¿Seguro que quieres eliminar \"\(template.name)\"? Esta acción no se puede deshacer.")
         }
-        .sheet(isPresented: $showingSlotPicker) {
-            if let day = selectedDay, let meal = selectedMeal,
-               let slot = slotFor(day: day, meal: meal) {
-                TemplateSlotPickerView(slot: slot, dayName: day.displayName, mealName: meal.displayName)
+        .sheet(item: $selectedSlot) { selection in
+            TemplateSlotPickerView(slot: selection.slot, dayName: selection.dayName, mealName: selection.mealName)
+        }
+        .alert("Menú duplicado", isPresented: $didDuplicate) {
+            Button("OK") {
+                dismiss()
             }
+        } message: {
+            Text("Se creó \"\(template.name) (copia)\" en tu lista de menús.")
         }
     }
 
     private func slotFor(day: DayOfWeek, meal: MealType) -> MenuSlot? {
         template.slots.first { $0.day == day && $0.meal == meal }
+    }
+
+    private func duplicateTemplate() {
+        let copy = MenuTemplate(name: template.name + " (copia)")
+        for slot in template.slots {
+            let newSlot = MenuSlot(day: slot.day, meal: slot.meal, dish: slot.dish)
+            newSlot.template = copy
+            copy.slots.append(newSlot)
+        }
+        modelContext.insert(copy)
+        try? modelContext.save()
+        didDuplicate = true
     }
 }

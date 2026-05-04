@@ -1,6 +1,13 @@
 import SwiftUI
 import SwiftData
 
+struct PlanSlotSelection: Identifiable {
+    let id = UUID()
+    let slot: WeekPlanSlot
+    let dayName: String
+    let mealName: String
+}
+
 struct WeekPlanGridView: View {
     @Bindable var plan: WeekPlan
     var onConfirmed: () -> Void
@@ -8,19 +15,32 @@ struct WeekPlanGridView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var showingDeleteConfirmation = false
-    @State private var selectedDay: DayOfWeek?
-    @State private var selectedMeal: MealType?
-    @State private var showingSlotEditor = false
+    @State private var showingUnconfirmConfirmation = false
+    @State private var selectedSlot: PlanSlotSelection?
     @State private var showingShoppingList = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
                 if plan.isConfirmed {
-                    Label("Plan confirmado", systemImage: "checkmark.seal.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.green)
-                        .padding(.horizontal)
+                    HStack {
+                        Image(systemName: "checkmark.seal.fill")
+                            .foregroundStyle(.green)
+                        Text("Plan confirmado")
+                            .font(.subheadline.weight(.medium))
+
+                        Spacer()
+
+                        Button {
+                            showingUnconfirmConfirmation = true
+                        } label: {
+                            Text("Editar")
+                                .font(.caption.weight(.medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                    .padding(.horizontal)
                 }
 
                 WeekGridView(
@@ -28,9 +48,9 @@ struct WeekPlanGridView: View {
                         slotFor(day: day, meal: meal)?.dish?.name
                     },
                     onSlotTapped: plan.isConfirmed ? nil : { day, meal in
-                        selectedDay = day
-                        selectedMeal = meal
-                        showingSlotEditor = true
+                        if let slot = slotFor(day: day, meal: meal) {
+                            selectedSlot = PlanSlotSelection(slot: slot, dayName: day.displayName, mealName: meal.displayName)
+                        }
                     }
                 )
                 .padding(.horizontal)
@@ -81,15 +101,22 @@ struct WeekPlanGridView: View {
         } message: {
             Text("¿Seguro que quieres eliminar \"\(plan.name)\"? Esta acción no se puede deshacer.")
         }
-        .sheet(isPresented: $showingSlotEditor) {
-            if let day = selectedDay, let meal = selectedMeal,
-               let slot = slotFor(day: day, meal: meal) {
-                PlanSlotEditorView(slot: slot, dayName: day.displayName, mealName: meal.displayName)
+        .alert("Desconfirmar plan", isPresented: $showingUnconfirmConfirmation) {
+            Button("Cancelar", role: .cancel) { }
+            Button("Desconfirmar") {
+                withAnimation {
+                    plan.isConfirmed = false
+                }
             }
+        } message: {
+            Text("Podrás editar los platos del plan. La lista de compra se actualizará cuando vuelvas a confirmar.")
+        }
+        .sheet(item: $selectedSlot) { selection in
+            PlanSlotEditorView(slot: selection.slot, dayName: selection.dayName, mealName: selection.mealName)
         }
         .sheet(isPresented: $showingShoppingList) {
             NavigationStack {
-                ShoppingListView(plan: plan)
+                ShoppingListView()
             }
         }
     }

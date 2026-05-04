@@ -36,6 +36,13 @@ struct PlanSlotEditorView: View {
                 }
 
                 Section("Platos disponibles") {
+                    if dishes.isEmpty {
+                        Text("No hay platos creados. Ve a la pestaña Platos para crear alguno.")
+                            .foregroundStyle(.secondary)
+                    } else if filteredDishes.isEmpty {
+                        Text("No se encontraron platos con \"\(searchText)\"")
+                            .foregroundStyle(.secondary)
+                    }
                     ForEach(filteredDishes) { dish in
                         Button {
                             slot.dish = dish
@@ -69,5 +76,8 @@ struct PlanSlotEditorView: View {
                 }
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 400, minHeight: 450)
+        #endif
     }
 }

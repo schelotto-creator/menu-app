@@ -18,6 +18,7 @@ struct TemplateSlotPickerView: View {
     var body: some View {
         NavigationStack {
             List {
+
                 Section {
                     Button {
                         slot.dish = nil
@@ -39,7 +40,11 @@ struct TemplateSlotPickerView: View {
                     if dishes.isEmpty {
                         Text("No hay platos creados. Ve a la pestaña Platos para crear alguno.")
                             .foregroundStyle(.secondary)
-                    } else {
+                    } else if filteredDishes.isEmpty {
+                        Text("No se encontraron platos con \"\(searchText)\"")
+                            .foregroundStyle(.secondary)
+                    }
+                    if !dishes.isEmpty {
                         ForEach(filteredDishes) { dish in
                             Button {
                                 slot.dish = dish
@@ -74,5 +79,8 @@ struct TemplateSlotPickerView: View {
                 }
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 400, minHeight: 450)
+        #endif
     }
 }

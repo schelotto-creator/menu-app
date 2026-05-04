@@ -5,23 +5,52 @@ struct MealSlotCardView: View {
     let dishName: String?
     var onTap: (() -> Void)?
 
+    private var mealColor: Color {
+        switch mealType {
+        case .desayuno: return .orange
+        case .comida:   return .blue
+        case .cena:     return .purple
+        }
+    }
+
+    private var isAssigned: Bool { dishName != nil }
+
     var body: some View {
         Button {
             onTap?()
         } label: {
             VStack(alignment: .leading, spacing: 4) {
-                Text(mealType.displayName)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(mealColor)
+                        .frame(width: 6, height: 6)
+                    Text(mealType.displayName)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
 
-                Text(dishName ?? "Sin asignar")
-                    .font(.subheadline)
-                    .foregroundStyle(dishName != nil ? .primary : .tertiary)
-                    .lineLimit(2)
+                if let dishName {
+                    Text(dishName)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                } else {
+                    Label("Sin asignar", systemImage: "plus.circle.dashed")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
-            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 8))
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(10)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(isAssigned ? AnyShapeStyle(mealColor.opacity(0.08)) : AnyShapeStyle(.fill.tertiary))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(isAssigned ? mealColor.opacity(0.2) : .clear, lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
     }
