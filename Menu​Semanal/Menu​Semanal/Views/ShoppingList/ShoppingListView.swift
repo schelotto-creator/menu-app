@@ -7,6 +7,10 @@ struct ShoppingListView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var newItemName = ""
     @State private var showingDeleteConfirmation = false
+    @State private var showingRemindersAlert = false
+    @State private var remindersMessage = ""
+    @State private var showingRemindersPicker = false
+    @State private var availableLists: [RemindersList] = []
 
     private var activeList: SavedShoppingList? {
         savedLists.first
@@ -66,6 +70,14 @@ struct ShoppingListView: View {
             }
         } message: {
             Text("Se borrará la lista completa. Esta acción no se puede deshacer.")
+        }
+        .alert("Recordatorios", isPresented: $showingRemindersAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(remindersMessage)
+        }
+        .sheet(isPresented: $showingRemindersPicker) {
+            remindersPickerSheet
         }
     }
 
@@ -154,31 +166,48 @@ struct ShoppingListView: View {
     }
 
     private func savedItemRow(item: SavedShoppingItem) -> some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.25)) {
-                item.isChecked.toggle()
-            }
-        } label: {
-            HStack(spacing: 12) {
+        HStack(spacing: 12) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    item.isChecked.toggle()
+                }
+            } label: {
                 Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(item.isChecked ? .green : .secondary)
+            }
+            .buttonStyle(.plain)
 
+            VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
                     .strikethrough(item.isChecked)
                     .foregroundStyle(item.isChecked ? .secondary : .primary)
 
-                Spacer()
-
-                if !item.isManual {
-                    Text(formattedQuantity(item))
-                        .font(.subheadline)
-                        .foregroundStyle(item.isChecked ? .tertiary : .secondary)
+                if !item.dishNames.isEmpty {
+                    Text(item.dishNames)
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
                 }
             }
-            .contentShape(Rectangle())
+
+            Spacer()
+
+            if !item.isManual {
+                TextField("Cant.", value: Bindable(item).totalQuantity, format: .number)
+                    .frame(width: 50)
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(item.isChecked ? .tertiary : .secondary)
+                    .font(.subheadline)
+                #if os(iOS)
+                    .keyboardType(.decimalPad)
+                #endif
+
+                Text(item.unit)
+                    .font(.subheadline)
+                    .foregroundStyle(item.isChecked ? .tertiary : .secondary)
+            }
         }
-        .buttonStyle(.plain)
     }
 
     private var addItemField: some View {
@@ -199,16 +228,51 @@ struct ShoppingListView: View {
         }
     }
 
+    private var remindersPickerSheet: some View {
+        NavigationStack {
+            List(availableLists) { list in
+                Button {
+                    showingRemindersPicker = false
+                    exportToReminders(calendarID: list.id)
+                } label: {
+                    Label(list.title, systemImage: "list.bullet")
+                        .foregroundStyle(.primary)
+                }
+            }
+            .navigationTitle("Elegir lista")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") {
+                        showingRemindersPicker = false
+                    }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 300, minHeight: 300)
+        #endif
+    }
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         if hasContent {
             ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showRemindersListPicker()
+                } label: {
+                    Label("Recordatorios", systemImage: "checklist")
+                }
+            }
+            ToolbarItem(placement: .secondaryAction) {
                 ShareLink(
                     item: shareText,
                     subject: Text("Lista de compra"),
                     message: Text("Mi lista de compra semanal")
                 ) {
-                    Label("Compartir", systemImage: "square.and.arrow.up")
+                    Label("Compartir texto", systemImage: "square.and.arrow.up")
                 }
             }
             ToolbarItem(placement: .destructiveAction) {
@@ -288,6 +352,32 @@ struct ShoppingListView: View {
         guard let list = activeList else { return }
         withAnimation {
             modelContext.delete(list)
+        }
+    }
+
+    private func showRemindersListPicker() {
+        Task {
+            do {
+                availableLists = try await RemindersExporter.fetchLists()
+                showingRemindersPicker = true
+            } catch {
+                remindersMessage = error.localizedDescription
+                showingRemindersAlert = true
+            }
+        }
+    }
+
+    private func exportToReminders(calendarID: String) {
+        guard let list = activeList else { return }
+        let unchecked = list.items.filter { !$0.isChecked }
+        Task {
+            do {
+                let count = try await RemindersExporter.export(items: unchecked, to: calendarID)
+                remindersMessage = "Se han añadido \(count) recordatorios."
+            } catch {
+                remindersMessage = error.localizedDescription
+            }
+            showingRemindersAlert = true
         }
     }
 }

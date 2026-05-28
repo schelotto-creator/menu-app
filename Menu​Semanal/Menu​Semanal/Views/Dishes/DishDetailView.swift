@@ -8,6 +8,18 @@ struct DishDetailView: View {
     @State private var showingDeleteConfirmation = false
     @State private var duplicatedDish: Dish?
 
+    private var usedInTemplates: [MenuTemplate] {
+        let templates = dish.menuSlots.compactMap(\.template)
+        var seen = Set<PersistentIdentifier>()
+        return templates.filter { seen.insert($0.persistentModelID).inserted }
+    }
+
+    private var usedInPlans: [WeekPlan] {
+        let plans = dish.weekPlanSlots.compactMap(\.weekPlan)
+        var seen = Set<PersistentIdentifier>()
+        return plans.filter { seen.insert($0.persistentModelID).inserted }
+    }
+
     var body: some View {
         List {
             Section("Nombre") {
@@ -76,6 +88,39 @@ struct DishDetailView: View {
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
                             .background(.blue, in: Capsule())
+                    }
+                }
+            }
+            if !usedInTemplates.isEmpty {
+                Section("Usado en menús") {
+                    ForEach(usedInTemplates, id: \.name) { template in
+                        HStack {
+                            Image(systemName: "calendar")
+                                .foregroundStyle(.blue)
+                            Text(template.name)
+                            Spacer()
+                            let count = dish.menuSlots.filter { $0.template === template }.count
+                            Text("\(count)x")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+
+            if !usedInPlans.isEmpty {
+                Section("Usado en planes") {
+                    ForEach(usedInPlans, id: \.name) { plan in
+                        HStack {
+                            Image(systemName: plan.isConfirmed ? "checkmark.circle.fill" : "circle.dashed")
+                                .foregroundStyle(plan.isConfirmed ? .green : .orange)
+                            Text(plan.name)
+                            Spacer()
+                            let count = dish.weekPlanSlots.filter { $0.weekPlan === plan }.count
+                            Text("\(count)x")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }

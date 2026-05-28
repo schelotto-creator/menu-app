@@ -17,7 +17,7 @@ struct WeekPlanGridView: View {
     @State private var showingDeleteConfirmation = false
     @State private var showingUnconfirmConfirmation = false
     @State private var selectedSlot: PlanSlotSelection?
-    @State private var showingShoppingList = false
+    @State private var showingListGenerated = false
 
     var body: some View {
         ScrollView {
@@ -51,6 +51,9 @@ struct WeekPlanGridView: View {
                         if let slot = slotFor(day: day, meal: meal) {
                             selectedSlot = PlanSlotSelection(slot: slot, dayName: day.displayName, mealName: meal.displayName)
                         }
+                    },
+                    onSlotSwap: plan.isConfirmed ? nil : { sourceDay, sourceMeal, targetDay, targetMeal in
+                        swapSlots(sourceDay: sourceDay, sourceMeal: sourceMeal, targetDay: targetDay, targetMeal: targetMeal)
                     }
                 )
                 .padding(.horizontal)
@@ -58,22 +61,12 @@ struct WeekPlanGridView: View {
                 if !plan.isConfirmed {
                     Button {
                         plan.isConfirmed = true
-                        showingShoppingList = true
+                        generateShoppingList()
                     } label: {
                         Label("Confirmar y generar lista de compra", systemImage: "cart.badge.plus")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .padding()
-                } else {
-                    Button {
-                        showingShoppingList = true
-                    } label: {
-                        Label("Ver lista de compra", systemImage: "cart")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
                     .controlSize(.large)
                     .padding()
                 }
@@ -114,11 +107,26 @@ struct WeekPlanGridView: View {
         .sheet(item: $selectedSlot) { selection in
             PlanSlotEditorView(slot: selection.slot, dayName: selection.dayName, mealName: selection.mealName)
         }
-        .sheet(isPresented: $showingShoppingList) {
-            NavigationStack {
-                ShoppingListView()
-            }
+        .alert("Lista de compra generada", isPresented: $showingListGenerated) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("Se ha creado la lista de compra. Puedes verla en la pestaña Lista de compra.")
         }
+    }
+
+    private func generateShoppingList() {
+        let savedList = ShoppingListGenerator.createSavedList(from: plan)
+        modelContext.insert(savedList)
+        try? modelContext.save()
+        showingListGenerated = true
+    }
+
+    private func swapSlots(sourceDay: DayOfWeek, sourceMeal: MealType, targetDay: DayOfWeek, targetMeal: MealType) {
+        guard let sourceSlot = slotFor(day: sourceDay, meal: sourceMeal),
+              let targetSlot = slotFor(day: targetDay, meal: targetMeal) else { return }
+        let temp = sourceSlot.dish
+        sourceSlot.dish = targetSlot.dish
+        targetSlot.dish = temp
     }
 
     private func slotFor(day: DayOfWeek, meal: MealType) -> WeekPlanSlot? {

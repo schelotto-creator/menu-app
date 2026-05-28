@@ -1,12 +1,27 @@
 import SwiftUI
+import UniformTypeIdentifiers
+
+struct SlotID: Codable, Transferable {
+    let day: Int
+    let meal: Int
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .json)
+    }
+}
 
 struct WeekGridView: View {
     let dishForSlot: (DayOfWeek, MealType) -> String?
     var onSlotTapped: ((DayOfWeek, MealType) -> Void)?
+    var onSlotSwap: ((DayOfWeek, MealType, DayOfWeek, MealType) -> Void)?
+
+    @State private var dropTargetDay: Int?
+    @State private var dropTargetMeal: Int?
+
+    private var isDragEnabled: Bool { onSlotSwap != nil }
 
     private var todayDayOfWeek: DayOfWeek? {
         let weekday = Calendar.current.component(.weekday, from: Date())
-        // Calendar weekday: 1=Sunday, 2=Monday... -> map to our enum
         let mapped = weekday == 1 ? 7 : weekday - 1
         return DayOfWeek(rawValue: mapped)
     }
@@ -32,11 +47,7 @@ struct WeekGridView: View {
 
                     HStack(spacing: 8) {
                         ForEach(MealType.allCases) { meal in
-                            MealSlotCardView(
-                                mealType: meal,
-                                dishName: dishForSlot(day, meal),
-                                onTap: onSlotTapped != nil ? { onSlotTapped?(day, meal) } : nil
-                            )
+                            slotView(day: day, meal: meal)
                         }
                     }
                 }
@@ -52,6 +63,64 @@ struct WeekGridView: View {
                     Divider()
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func slotView(day: DayOfWeek, meal: MealType) -> some View {
+        let card = MealSlotCardView(
+            mealType: meal,
+            dishName: dishForSlot(day, meal),
+            onTap: onSlotTapped != nil ? { onSlotTapped?(day, meal) } : nil
+        )
+
+        if isDragEnabled {
+            let hasDish = dishForSlot(day, meal) != nil
+            let isHighlighted = dropTargetDay == day.rawValue && dropTargetMeal == meal.rawValue
+
+            card
+                .if(hasDish) { view in
+                    view.draggable(SlotID(day: day.rawValue, meal: meal.rawValue))
+                }
+                .dropDestination(for: SlotID.self) { items, _ in
+                    guard let source = items.first,
+                          let sourceDay = DayOfWeek(rawValue: source.day),
+                          let sourceMeal = MealType(rawValue: source.meal),
+                          (sourceDay != day || sourceMeal != meal) else { return false }
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        onSlotSwap?(sourceDay, sourceMeal, day, meal)
+                    }
+                    return true
+                } isTargeted: { targeted in
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        if targeted {
+                            dropTargetDay = day.rawValue
+                            dropTargetMeal = meal.rawValue
+                        } else if dropTargetDay == day.rawValue && dropTargetMeal == meal.rawValue {
+                            dropTargetDay = nil
+                            dropTargetMeal = nil
+                        }
+                    }
+                }
+                .overlay {
+                    if isHighlighted {
+                        RoundedRectangle(cornerRadius: 10)
+                            .strokeBorder(.blue, lineWidth: 2)
+                    }
+                }
+        } else {
+            card
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func `if`<Content: View>(_ condition: Bool, transform: (Self) -> Content) -> some View {
+        if condition {
+            transform(self)
+        } else {
+            self
         }
     }
 }

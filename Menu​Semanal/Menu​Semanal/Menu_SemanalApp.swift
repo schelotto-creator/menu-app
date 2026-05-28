@@ -6,6 +6,8 @@ struct Menu_SemanalApp: App {
     let container: ModelContainer
 
     init() {
+        DatabaseBackup.backupBeforeOpen()
+
         let schema = Schema([
             Dish.self,
             Ingredient.self,
@@ -20,20 +22,16 @@ struct Menu_SemanalApp: App {
         do {
             container = try ModelContainer(for: schema, configurations: [config])
         } catch {
-            print("Failed to open store: \(error). Recreating...")
-            let url = config.url
-            try? FileManager.default.removeItem(at: url)
-            let walURL = url.deletingPathExtension().appendingPathExtension("store-wal")
-            let shmURL = url.deletingPathExtension().appendingPathExtension("store-shm")
-            try? FileManager.default.removeItem(at: walURL)
-            try? FileManager.default.removeItem(at: shmURL)
-            container = try! ModelContainer(for: schema, configurations: [config])
+            fatalError("No se pudo abrir la base de datos: \(error). Los datos NO se han borrado. Hay un backup en: \(DatabaseBackup.backupPath)")
         }
     }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .onAppear {
+                    SeedData.populateIfEmpty(context: container.mainContext)
+                }
         }
         .modelContainer(container)
     }

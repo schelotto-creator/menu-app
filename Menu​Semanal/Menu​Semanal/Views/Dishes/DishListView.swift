@@ -1,12 +1,20 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct DishListView: View {
     @Query(sort: \Dish.name) private var dishes: [Dish]
     @Environment(\.modelContext) private var modelContext
     @State private var showingAddDish = false
+    @State private var showingImporter = false
+    @State private var importMessage = ""
+    @State private var showingImportResult = false
+    @State private var isImporting = false
     @State private var searchText = ""
     @State private var selectedDish: Dish?
+    @State private var pendingImport: [DishImporter.ParsedDish] = []
+    @State private var showingConflictAlert = false
+    @State private var conflictCount = 0
 
     private var filteredDishes: [Dish] {
         if searchText.isEmpty { return dishes }
@@ -68,10 +76,58 @@ struct DishListView: View {
                     Label("Añadir", systemImage: "plus")
                 }
             }
+            ToolbarItem(placement: .secondaryAction) {
+                Button {
+                    showingImporter = true
+                } label: {
+                    Label("Importar", systemImage: "square.and.arrow.down")
+                }
+            }
         }
         .sheet(isPresented: $showingAddDish) {
             DishFormView { dish in
                 selectedDish = dish
+            }
+        }
+        .fileImporter(
+            isPresented: $showingImporter,
+            allowedContentTypes: [
+                .commaSeparatedText,
+                .tabSeparatedText,
+                .plainText,
+                .init("org.openxmlformats.spreadsheetml.sheet")!
+            ],
+            allowsMultipleSelection: false
+        ) { result in
+            handleImport(result)
+        }
+        .alert("Importación", isPresented: $showingImportResult) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(importMessage)
+        }
+        .alert("Platos duplicados", isPresented: $showingConflictAlert) {
+            Button("Reescribir") { finishImport(resolution: .overwrite) }
+            Button("Duplicar") { finishImport(resolution: .duplicate) }
+            Button("Saltar") { finishImport(resolution: .skip) }
+            Button("Cancelar", role: .cancel) { pendingImport = [] }
+        } message: {
+            Text("\(conflictCount) platos ya existen. ¿Qué quieres hacer con ellos?")
+        }
+        .overlay {
+            if isImporting {
+                ZStack {
+                    Color.black.opacity(0.3)
+                        .ignoresSafeArea()
+                    VStack(spacing: 12) {
+                        ProgressView()
+                            .controlSize(.large)
+                        Text("Importando platos...")
+                            .font(.subheadline)
+                    }
+                    .padding(24)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                }
             }
         }
         .navigationDestination(item: $selectedDish) { dish in
@@ -110,5 +166,66 @@ struct DishListView: View {
         for index in offsets {
             modelContext.delete(sectionDishes[index])
         }
+    }
+
+    private func handleImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            isImporting = true
+            Task.detached {
+                do {
+                    let parsed = try DishImporter.parseFile(url: url)
+                    await MainActor.run {
+                        isImporting = false
+                        guard !parsed.isEmpty else {
+                            importMessage = "No se encontraron platos para importar."
+                            showingImportResult = true
+                            return
+                        }
+                        let conflicts = DishImporter.conflictCount(parsed, context: modelContext)
+                        pendingImport = parsed
+                        if conflicts > 0 {
+                            conflictCount = conflicts
+                            showingConflictAlert = true
+                        } else {
+                            finishImport(resolution: .skip)
+                        }
+                    }
+                } catch {
+                    await MainActor.run {
+                        importMessage = error.localizedDescription
+                        isImporting = false
+                        showingImportResult = true
+                    }
+                }
+            }
+        case .failure(let error):
+            importMessage = error.localizedDescription
+            showingImportResult = true
+        }
+    }
+
+    private func finishImport(resolution: DishImporter.ConflictResolution) {
+        let dishes = pendingImport
+        pendingImport = []
+        guard !dishes.isEmpty else { return }
+
+        let result = DishImporter.insertParsedDishes(dishes, resolution: resolution, context: modelContext)
+        var lines: [String] = []
+        if result.created > 0 {
+            lines.append("\(result.created) platos importados.")
+        }
+        if result.overwritten > 0 {
+            lines.append("\(result.overwritten) platos reescritos.")
+        }
+        if result.skipped > 0 {
+            lines.append("\(result.skipped) platos saltados.")
+        }
+        if lines.isEmpty {
+            lines.append("No se importaron platos.")
+        }
+        importMessage = lines.joined(separator: "\n")
+        showingImportResult = true
     }
 }
