@@ -130,7 +130,7 @@ struct ShoppingListView: View {
             }
 
             ForEach(groupedItems, id: \.category) { group in
-                Section(group.category.rawValue) {
+                Section {
                     ForEach(group.items) { item in
                         savedItemRow(item: item)
                             .swipeActions(edge: .trailing) {
@@ -141,6 +141,10 @@ struct ShoppingListView: View {
                                 }
                             }
                     }
+                } header: {
+                    Label(group.category.rawValue, systemImage: group.category.icon)
+                        .foregroundStyle(group.category.color)
+                        .font(.subheadline.weight(.semibold))
                 }
             }
 
@@ -163,6 +167,9 @@ struct ShoppingListView: View {
                 addItemField
             }
         }
+        // Más estrecha que el resto: aquí lo que importa es leer juntos el
+        // artículo y su cantidad, no el detalle de qué plato lo pide.
+        .readableWidth(660)
     }
 
     private func savedItemRow(item: SavedShoppingItem) -> some View {
@@ -204,8 +211,9 @@ struct ShoppingListView: View {
                 #endif
 
                 Text(item.unit)
-                    .font(.subheadline)
-                    .foregroundStyle(item.isChecked ? .tertiary : .secondary)
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .frame(width: 64, alignment: .leading)
             }
         }
     }

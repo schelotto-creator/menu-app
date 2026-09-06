@@ -43,7 +43,7 @@ struct WeekGridView: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(.blue, in: Capsule())
+                                .background(Color.accentColor, in: Capsule())
                         }
                     }
 
@@ -57,7 +57,7 @@ struct WeekGridView: View {
                 .background {
                     if isToday {
                         RoundedRectangle(cornerRadius: 12)
-                            .fill(.blue.opacity(0.05))
+                            .fill(Color.accentColor.opacity(0.06))
                     }
                 }
 
@@ -108,7 +108,7 @@ struct WeekGridView: View {
                 .overlay {
                     if isHighlighted {
                         RoundedRectangle(cornerRadius: 10)
-                            .strokeBorder(.blue, lineWidth: 2)
+                            .strokeBorder(Color.accentColor, lineWidth: 2)
                     }
                 }
         } else {

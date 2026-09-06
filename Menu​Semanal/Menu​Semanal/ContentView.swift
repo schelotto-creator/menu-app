@@ -60,7 +60,8 @@ struct ContentView: View {
                 Label(tab.rawValue, systemImage: tab.icon)
                     .tag(tab)
             }
-            .navigationTitle("MenuSemanal")
+            .navigationSplitViewColumnWidth(min: 200, ideal: 210, max: 280)
+            .navigationTitle("Menú Semanal")
         } detail: {
             switch selectedTab {
             case .platos:

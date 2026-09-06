@@ -62,6 +62,7 @@ struct TemplateListView: View {
                     .onDelete(perform: deleteTemplates)
                 }
                 .searchable(text: $searchText, prompt: "Buscar menús")
+                .readableWidth()
             }
         }
         .navigationTitle("Menús")

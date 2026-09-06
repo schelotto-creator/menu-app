@@ -62,6 +62,7 @@ struct DishListView: View {
                     }
                 }
                 .searchable(text: $searchText, prompt: "Buscar platos")
+                .readableWidth()
             }
         }
         .navigationTitle("Platos")

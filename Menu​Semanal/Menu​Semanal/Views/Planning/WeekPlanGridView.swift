@@ -79,6 +79,7 @@ struct WeekPlanGridView: View {
                     .padding()
                 }
             }
+            .readableWidth(1100)
         }
         .navigationTitle(plan.name)
         #if os(iOS)
@@ -134,11 +135,9 @@ struct WeekPlanGridView: View {
     /// desde el editor del hueco.
     @ViewBuilder
     private var dinersBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Label("Comensales", systemImage: "person.2.fill")
                 .font(.subheadline.weight(.medium))
-
-            Spacer()
 
             if plan.isConfirmed {
                 Text("\(plan.diners)")
@@ -153,6 +152,15 @@ struct WeekPlanGridView: View {
                 .fixedSize()
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(.fill.quaternary)
+        )
+        // Pastilla que abraza su contenido: estirada de lado a lado, el número
+        // acababa a un palmo de su etiqueta.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal)
         .padding(.top, 4)
     }

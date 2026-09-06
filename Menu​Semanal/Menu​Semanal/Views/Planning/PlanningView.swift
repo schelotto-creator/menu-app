@@ -49,6 +49,7 @@ struct PlanningView: View {
                 }
             }
             .padding()
+            .readableWidth(900)
         }
     }
 
@@ -142,9 +143,9 @@ struct PlanningView: View {
     @ViewBuilder
     private func planIndicator(_ plan: WeekPlan?) -> some View {
         if let p = plan {
-            Circle()
+            RoundedRectangle(cornerRadius: 2)
                 .fill(p.isConfirmed ? .green : .orange)
-                .frame(width: 8, height: 8)
+                .frame(width: 4, height: 26)
         }
     }
 
@@ -161,7 +162,7 @@ struct PlanningView: View {
             .background {
                 if isToday {
                     Circle()
-                        .fill(.blue)
+                        .fill(Color.accentColor)
                         .frame(width: 32, height: 32)
                 }
             }
