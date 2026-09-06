@@ -12,8 +12,10 @@ struct SlotID: Codable, Transferable {
 
 struct WeekGridView: View {
     let dishForSlot: (DayOfWeek, MealType) -> String?
-    /// Devuelve los comensales de la comida solo si difieren de los del plan (nil = sin distintivo).
-    var dinersForSlot: ((DayOfWeek, MealType) -> Int?)?
+    /// Comensales de la comida; nil en las comidas sin plato y en vistas sin comensales.
+    var dinersForSlot: ((DayOfWeek, MealType) -> SlotDiners?)?
+    /// Fija los comensales de una comida. `nil` como valor = volver a los del plan.
+    var onDinersChange: ((DayOfWeek, MealType, Int?) -> Void)?
     var onSlotTapped: ((DayOfWeek, MealType) -> Void)?
     var onSlotSwap: ((DayOfWeek, MealType, DayOfWeek, MealType) -> Void)?
 
@@ -70,10 +72,27 @@ struct WeekGridView: View {
 
     @ViewBuilder
     private func slotView(day: DayOfWeek, meal: MealType) -> some View {
+        // La pastilla se superpone al final, por encima del .draggable: si queda
+        // dentro, el gesto de arrastre se come el clic y el menú no llega a abrirse.
+        draggableCard(day: day, meal: meal)
+            .overlay(alignment: .topTrailing) {
+                if let diners = dinersForSlot?(day, meal) {
+                    SlotDinersBadge(
+                        diners: diners,
+                        tint: meal.color,
+                        onChange: onDinersChange != nil ? { onDinersChange?(day, meal, $0) } : nil
+                    )
+                    .padding(.top, 7)
+                    .padding(.trailing, 8)
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func draggableCard(day: DayOfWeek, meal: MealType) -> some View {
         let card = MealSlotCardView(
             mealType: meal,
             dishName: dishForSlot(day, meal),
-            diners: dinersForSlot?(day, meal),
             onTap: onSlotTapped != nil ? { onSlotTapped?(day, meal) } : nil
         )
 

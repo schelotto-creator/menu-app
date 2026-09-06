@@ -29,3 +29,13 @@ extension IngredientCategory {
         }
     }
 }
+
+extension MealType {
+    var color: Color {
+        switch self {
+        case .desayuno: return .orange
+        case .comida:   return .blue
+        case .cena:     return .purple
+        }
+    }
+}

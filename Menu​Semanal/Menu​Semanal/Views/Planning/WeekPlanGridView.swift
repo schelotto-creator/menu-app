@@ -51,9 +51,17 @@ struct WeekPlanGridView: View {
                         slotFor(day: day, meal: meal)?.dish?.name
                     },
                     dinersForSlot: { day, meal in
-                        guard let slot = slotFor(day: day, meal: meal),
-                              slot.dinersOverride != nil else { return nil }
-                        return slot.diners
+                        guard let slot = slotFor(day: day, meal: meal), slot.dish != nil else { return nil }
+                        return SlotDiners(
+                            count: slot.diners,
+                            isOwn: slot.dinersOverride != nil,
+                            planCount: plan.diners
+                        )
+                    },
+                    // Cuántos coméis es logística, no composición del menú: se puede
+                    // ajustar también con el plan ya confirmado, sin desconfirmarlo.
+                    onDinersChange: { day, meal, value in
+                        slotFor(day: day, meal: meal)?.dinersOverride = value
                     },
                     onSlotTapped: plan.isConfirmed ? nil : { day, meal in
                         if let slot = slotFor(day: day, meal: meal) {
@@ -139,18 +147,12 @@ struct WeekPlanGridView: View {
             Label("Comensales", systemImage: "person.2.fill")
                 .font(.subheadline.weight(.medium))
 
-            if plan.isConfirmed {
+            Stepper(value: $plan.diners, in: 1...20) {
                 Text("\(plan.diners)")
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
-            } else {
-                Stepper(value: $plan.diners, in: 1...20) {
-                    Text("\(plan.diners)")
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                }
-                .fixedSize()
             }
+            .fixedSize()
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
