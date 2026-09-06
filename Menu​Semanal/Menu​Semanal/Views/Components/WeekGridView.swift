@@ -12,6 +12,8 @@ struct SlotID: Codable, Transferable {
 
 struct WeekGridView: View {
     let dishForSlot: (DayOfWeek, MealType) -> String?
+    /// Devuelve los comensales de la comida solo si difieren de los del plan (nil = sin distintivo).
+    var dinersForSlot: ((DayOfWeek, MealType) -> Int?)?
     var onSlotTapped: ((DayOfWeek, MealType) -> Void)?
     var onSlotSwap: ((DayOfWeek, MealType, DayOfWeek, MealType) -> Void)?
 
@@ -71,6 +73,7 @@ struct WeekGridView: View {
         let card = MealSlotCardView(
             mealType: meal,
             dishName: dishForSlot(day, meal),
+            diners: dinersForSlot?(day, meal),
             onTap: onSlotTapped != nil ? { onSlotTapped?(day, meal) } : nil
         )
 

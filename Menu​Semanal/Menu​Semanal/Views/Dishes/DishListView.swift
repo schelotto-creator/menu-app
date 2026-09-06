@@ -137,8 +137,17 @@ struct DishListView: View {
 
     private func dishRow(_ dish: Dish) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(dish.name)
-                .font(.body.weight(.medium))
+            HStack(spacing: 6) {
+                Text(dish.name)
+                    .font(.body.weight(.medium))
+
+                Text("\(dish.servings) rac.")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(.fill.tertiary, in: Capsule())
+            }
 
             if dish.ingredients.isEmpty {
                 Text("Sin ingredientes")

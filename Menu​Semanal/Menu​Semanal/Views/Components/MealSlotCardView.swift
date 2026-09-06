@@ -3,6 +3,8 @@ import SwiftUI
 struct MealSlotCardView: View {
     let mealType: MealType
     let dishName: String?
+    /// Solo se muestra cuando esta comida tiene comensales distintos a los del plan.
+    var diners: Int?
     var onTap: (() -> Void)?
 
     private var mealColor: Color {
@@ -27,6 +29,14 @@ struct MealSlotCardView: View {
                     Text(mealType.displayName)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
+
+                    if let diners {
+                        Spacer(minLength: 0)
+                        Label("\(diners)", systemImage: "person.2.fill")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(mealColor)
+                            .labelStyle(.titleAndIcon)
+                    }
                 }
 
                 if let dishName {

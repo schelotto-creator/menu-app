@@ -6,6 +6,9 @@ final class WeekPlanSlot {
     var dayRawValue: Int
     var mealRawValue: Int
 
+    /// Comensales solo para esta comida. `nil` = se usan los del plan.
+    var dinersOverride: Int?
+
     @Relationship
     var dish: Dish?
 
@@ -22,9 +25,21 @@ final class WeekPlanSlot {
         set { mealRawValue = newValue.rawValue }
     }
 
-    init(day: DayOfWeek, meal: MealType, dish: Dish? = nil) {
+    /// Comensales que realmente cuentan para esta comida.
+    var diners: Int {
+        dinersOverride ?? weekPlan?.diners ?? 4
+    }
+
+    /// Factor por el que hay que multiplicar las cantidades del plato.
+    var scaleFactor: Double {
+        guard let dish, dish.servings > 0 else { return 1 }
+        return Double(diners) / Double(dish.servings)
+    }
+
+    init(day: DayOfWeek, meal: MealType, dish: Dish? = nil, dinersOverride: Int? = nil) {
         self.dayRawValue = day.rawValue
         self.mealRawValue = meal.rawValue
         self.dish = dish
+        self.dinersOverride = dinersOverride
     }
 }

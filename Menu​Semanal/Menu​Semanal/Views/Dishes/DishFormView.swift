@@ -8,6 +8,7 @@ struct DishFormView: View {
     @State private var name = ""
     @State private var notes = ""
     @State private var category: DishCategory = .otro
+    @State private var servings = 4
     @State private var ingredientNames: [String] = [""]
 
     private var canSave: Bool {
@@ -48,10 +49,20 @@ struct DishFormView: View {
                     Label(cat.rawValue, systemImage: cat.icon).tag(cat)
                 }
             }
+
+            Stepper(value: $servings, in: 1...20) {
+                HStack {
+                    Label("Raciones", systemImage: "person.2")
+                    Spacer()
+                    Text("\(servings)")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
         } header: {
             Text("Nombre del plato")
         } footer: {
-            Text("Dale un nombre descriptivo a tu plato.")
+            Text("Las cantidades de los ingredientes serán para \(servings) \(servings == 1 ? "ración" : "raciones"). La lista de compra las ajusta sola cuando seáis más o menos.")
         }
     }
 
@@ -105,7 +116,7 @@ struct DishFormView: View {
     }
 
     private func createDish() {
-        let dish = Dish(name: name, notes: notes, category: category)
+        let dish = Dish(name: name, notes: notes, category: category, servings: servings)
         for ingredientName in ingredientNames {
             let trimmed = ingredientName.trimmingCharacters(in: .whitespaces)
             if !trimmed.isEmpty {

@@ -43,6 +43,22 @@ struct DishDetailView: View {
             }
 
             Section {
+                Stepper(value: $dish.servings, in: 1...20) {
+                    HStack {
+                        Label("Raciones", systemImage: "person.2")
+                        Spacer()
+                        Text("\(dish.servings)")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                }
+            } header: {
+                Text("Raciones")
+            } footer: {
+                Text("Las cantidades de abajo son para \(dish.servings) \(dish.servings == 1 ? "ración" : "raciones"). En cada comida del plan puedes decir cuántos coméis y la lista de compra se ajusta sola.")
+            }
+
+            Section {
                 if dish.ingredients.isEmpty {
                     VStack(spacing: 8) {
                         Image(systemName: "carrot")
@@ -164,7 +180,7 @@ struct DishDetailView: View {
     }
 
     private func duplicateDish() {
-        let copy = Dish(name: dish.name + " (copia)", notes: dish.notes, category: dish.dishCategory)
+        let copy = Dish(name: dish.name + " (copia)", notes: dish.notes, category: dish.dishCategory, servings: dish.servings)
         for ingredient in dish.ingredients {
             let newIngredient = Ingredient(
                 name: ingredient.name,
