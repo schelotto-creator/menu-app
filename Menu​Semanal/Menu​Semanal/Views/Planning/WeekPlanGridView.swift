@@ -10,10 +10,11 @@ struct PlanSlotSelection: Identifiable {
 
 struct WeekPlanGridView: View {
     @Bindable var plan: WeekPlan
-    var onConfirmed: () -> Void
+    /// Devuelve el control al calendario. Esta vista no se presenta de forma modal,
+    /// así que `dismiss()` no sirve: hay que avisar a PlanningView.
+    var onClose: () -> Void
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) private var dismiss
     @State private var showingDeleteConfirmation = false
     @State private var showingUnconfirmConfirmation = false
     @State private var selectedSlot: PlanSlotSelection?
@@ -43,9 +44,16 @@ struct WeekPlanGridView: View {
                     .padding(.horizontal)
                 }
 
+                dinersBar
+
                 WeekGridView(
                     dishForSlot: { day, meal in
                         slotFor(day: day, meal: meal)?.dish?.name
+                    },
+                    dinersForSlot: { day, meal in
+                        guard let slot = slotFor(day: day, meal: meal),
+                              slot.dinersOverride != nil else { return nil }
+                        return slot.diners
                     },
                     onSlotTapped: plan.isConfirmed ? nil : { day, meal in
                         if let slot = slotFor(day: day, meal: meal) {
@@ -77,6 +85,14 @@ struct WeekPlanGridView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button {
+                    onClose()
+                } label: {
+                    Label("Planes", systemImage: "chevron.left")
+                }
+                .help("Volver al calendario")
+            }
             ToolbarItem(placement: .destructiveAction) {
                 Button(role: .destructive) {
                     showingDeleteConfirmation = true
@@ -89,7 +105,7 @@ struct WeekPlanGridView: View {
             Button("Cancelar", role: .cancel) { }
             Button("Eliminar", role: .destructive) {
                 modelContext.delete(plan)
-                dismiss()
+                onClose()
             }
         } message: {
             Text("¿Seguro que quieres eliminar \"\(plan.name)\"? Esta acción no se puede deshacer.")
@@ -112,6 +128,33 @@ struct WeekPlanGridView: View {
         } message: {
             Text("Se ha creado la lista de compra. Puedes verla en la pestaña Lista de compra.")
         }
+    }
+
+    /// Comensales por defecto de la semana. Cada comida puede llevar su propia excepción
+    /// desde el editor del hueco.
+    @ViewBuilder
+    private var dinersBar: some View {
+        HStack(spacing: 8) {
+            Label("Comensales", systemImage: "person.2.fill")
+                .font(.subheadline.weight(.medium))
+
+            Spacer()
+
+            if plan.isConfirmed {
+                Text("\(plan.diners)")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+            } else {
+                Stepper(value: $plan.diners, in: 1...20) {
+                    Text("\(plan.diners)")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                }
+                .fixedSize()
+            }
+        }
+        .padding(.horizontal)
+        .padding(.top, 4)
     }
 
     private func generateShoppingList() {

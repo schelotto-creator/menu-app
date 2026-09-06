@@ -19,7 +19,7 @@ struct PlanningView: View {
     var body: some View {
         Group {
             if let plan = activePlan {
-                WeekPlanGridView(plan: plan, onConfirmed: { activePlan = nil })
+                WeekPlanGridView(plan: plan, onClose: { activePlan = nil })
             } else {
                 calendarContent
             }
