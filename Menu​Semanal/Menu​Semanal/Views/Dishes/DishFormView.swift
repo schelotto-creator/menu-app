@@ -22,6 +22,10 @@ struct DishFormView: View {
                 notesSection
                 ingredientsSection
             }
+            // Sin .grouped, el Form de macOS se reparte en dos columnas: la de las
+            // etiquetas se queda con casi todo el ancho y los campos acaban en un
+            // hilo contra el borde derecho, con los textos cortados.
+            .formStyle(.grouped)
             .navigationTitle("Nuevo plato")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -37,6 +41,10 @@ struct DishFormView: View {
                 }
             }
         }
+        // Era la única hoja de la app sin tamaño propio; las demás ya lo fijaban.
+        #if os(macOS)
+        .frame(minWidth: 480, idealWidth: 520, minHeight: 520, idealHeight: 560)
+        #endif
     }
 
     private var nameSection: some View {
